@@ -146,9 +146,12 @@ enum Devices {
     }
     // Hardware delay of one direction in seconds: device and stream latency,
     // safety offset, and one I/O buffer. 0 when the device does not report it.
-    static func latency(_ id: AudioDeviceID, input: Bool) -> Double {
+    // A tap aggregate reports its clock device's latency in every scope
+    // (AirPods: 160 ms, with no input stream), but the tap reads app audio
+    // before that device. Taps pass includingDevice: false.
+    static func latency(_ id: AudioDeviceID, input: Bool, includingDevice: Bool = true) -> Double {
         let scope = input ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput
-        var frames = value(id, kAudioDevicePropertyLatency, scope, UInt32(0)) + value(id, kAudioDevicePropertySafetyOffset, scope, UInt32(0))
+        var frames = (includingDevice ? value(id, kAudioDevicePropertyLatency, scope, UInt32(0)) : 0) + value(id, kAudioDevicePropertySafetyOffset, scope, UInt32(0))
             + value(id, kAudioDevicePropertyBufferFrameSize, kAudioObjectPropertyScopeGlobal, UInt32(0))
         let stream = value(id, kAudioDevicePropertyStreams, scope, AudioStreamID(0))
         if stream != 0 { frames += value(stream, kAudioStreamPropertyLatency, kAudioObjectPropertyScopeGlobal, UInt32(0)) }

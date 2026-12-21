@@ -201,6 +201,24 @@ final class MixerTests: XCTestCase {
         XCTAssertEqual(MixerView.milliseconds(nil), "-")
         XCTAssertEqual(Devices.latency(AudioObjectID(kAudioObjectUnknown), input: true), 0)
     }
+    // A tap aggregate clocked by AirPods reported their 160 ms output latency
+    // as input latency; the Monitor estimate showed about 360 ms.
+    func testTapLatencyExcludesClockDeviceLatency() throws {
+        guard let output = try Devices.defaultOutputID(), let uid = Devices.string(output, kAudioDevicePropertyDeviceUID) else { throw XCTSkip("No default output.") }
+        let tap = CATapDescription(stereoGlobalTapButExcludeProcesses: []); tap.isPrivate = true
+        var tapID: AudioObjectID = 0, aggregateID: AudioObjectID = 0
+        try Devices.check(AudioHardwareCreateProcessTap(tap, &tapID))
+        defer { AudioHardwareDestroyProcessTap(tapID) }
+        let composition: [String: Any] = [kAudioAggregateDeviceNameKey: "Mixoto test", kAudioAggregateDeviceUIDKey: UUID().uuidString,
+                                          kAudioAggregateDeviceIsPrivateKey: true, kAudioAggregateDeviceTapAutoStartKey: false,
+                                          kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: tap.uuid.uuidString]],
+                                          kAudioAggregateDeviceMainSubDeviceKey: uid, kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: uid]]]
+        try Devices.check(AudioHardwareCreateAggregateDevice(composition as CFDictionary, &aggregateID))
+        defer { AudioHardwareDestroyAggregateDevice(aggregateID) }
+        let full = Devices.latency(aggregateID, input: true), tapOnly = Devices.latency(aggregateID, input: true, includingDevice: false)
+        guard full > tapOnly else { throw XCTSkip("The default output reports no device latency.") }
+        XCTAssertLessThan(tapOnly, 0.05)
+    }
     func testUnavailableSourceShowsItsSavedName() {
         var mic = Channel(name: "Voice", source: "mic:gone")
         XCTAssertEqual(MixerView.unavailableLabel(mic), "Input: Voice - not available")

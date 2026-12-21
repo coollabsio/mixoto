@@ -110,7 +110,7 @@ final class ProcessCapture: @unchecked Sendable {
     }
     var latency: Double {
         lifecycleLock.lock(); defer { lifecycleLock.unlock() }
-        return aggregateID == 0 ? 0 : Devices.latency(aggregateID, input: true)
+        return aggregateID == 0 ? 0 : Devices.latency(aggregateID, input: true, includingDevice: false)
     }
     var isHealthy: Bool {
         lifecycleLock.lock(); defer { lifecycleLock.unlock() }
