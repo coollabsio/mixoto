@@ -144,3 +144,22 @@
   stream is the last buffers of the aggregate's input list. Terminal ffmpeg
   records only zeros (-91 dB) without mic permission: check a control device
   first, or use Mixoto's "no input"/"Channel stats" logs.
+
+- 2026-12-21: Debug panel showed Monitor 363 ms on AirPods. 160 ms of it was
+  not real: a tap aggregate clocked by AirPods reports their output latency
+  (7680 frames) as its input latency, because AirPods return the same
+  kAudioDevicePropertyLatency in every scope. HAL input timestamps were
+  now - 1 buffer with and without the clock device, so the tap audio is not
+  delayed. Taps use Devices.latency(..., includingDevice: false). Real path
+  on AirPods: ~170 ms AirPods (also without Mixoto) + ~10 ms tap + queue.
+  Probes from Terminal get zero samples (no capture or mic permission);
+  use HAL timestamps or the signed app to measure.
+- 2026-12-21: Mixoto asks for 256-frame I/O buffers (Devices.setBufferFrames)
+  on tap aggregates and output buses: about 20 ms less on AirPods for about
+  +3 CPU points (6.8% -> 10.1%). The size is per process. If crackles or
+  drops appear on Bluetooth, raise lowLatencyFrames before other changes.
+- 2026-12-21: A local build that exits at launch with "No Info.plist file in
+  application bundle or no NSPrincipalClass" had SDK "n/a" in
+  LC_BUILD_VERSION: `xcrun --show-sdk-version` failed on the Command Line
+  Tools SDK. build-app.sh uses `xcrun --sdk macosx`. Check with
+  `otool -l ... | grep -A4 LC_BUILD_VERSION`.
