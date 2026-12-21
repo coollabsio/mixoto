@@ -58,9 +58,9 @@ final class OutputBus {
 
     init(device: Device?, channels: [Channel], monitor: Bool) throws {
         self.device = device; self.monitor = monitor
-        outputBuffer = device.map { Devices.bufferDuration($0.id) } ?? 0
         if let device {
             try Devices.select(device, node: engine.outputNode)
+            Devices.setBufferFrames(device.id)
         } else {
             // Offline mode proves the actual graph without opening hardware.
             try engine.enableManualRenderingMode(.offline, format: Self.format, maximumFrameCount: 4096)
@@ -68,6 +68,7 @@ final class OutputBus {
         // AVAudioEngine sums sources. No limiter: keep gains low to avoid clipping.
         // Keep the main mixer connected before start, even with no channels.
         _ = engine.mainMixerNode
+        outputBuffer = device.map { Devices.bufferDuration($0.id) } ?? 0
         sync(channels)
         engine.prepare()
         try engine.start()

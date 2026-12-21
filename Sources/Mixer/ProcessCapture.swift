@@ -233,6 +233,7 @@ final class ProcessCapture: @unchecked Sendable {
                 composition[kAudioAggregateDeviceSubDeviceListKey] = [[kAudioSubDeviceUIDKey: uid]]
             }
             try Devices.check(AudioHardwareCreateAggregateDevice(composition as CFDictionary, &aggregateID))
+            Devices.setBufferFrames(aggregateID)
             try Devices.check(AudioDeviceCreateIOProcIDWithBlock(&ioProc, aggregateID, queue) { [weak self] _, input, _, _, _ in
                 guard let self, !self.reportedFailure else { return }
                 do { if let buffer = try normalizer.copy(input) { self.receive(buffer) } }

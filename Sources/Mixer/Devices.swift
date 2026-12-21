@@ -144,6 +144,17 @@ enum Devices {
         let rate = value(id, kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, Float64(0))
         return rate > 0 ? Double(value(id, kAudioDevicePropertyBufferFrameSize, kAudioObjectPropertyScopeGlobal, UInt32(0))) / rate : 0
     }
+    // I/O buffer that Mixoto asks for: 5.3 ms at 48 kHz instead of the usual
+    // 512 frames (10.7 ms). The setting is per process; other apps keep theirs.
+    static let lowLatencyFrames: UInt32 = 256
+    // Sets this process's I/O buffer on a device, inside the device's range.
+    static func setBufferFrames(_ id: AudioDeviceID, _ frames: UInt32 = lowLatencyFrames) {
+        let range = value(id, kAudioDevicePropertyBufferFrameSizeRange, kAudioObjectPropertyScopeGlobal, AudioValueRange())
+        var size = range.mMaximum > 0 ? UInt32(min(max(Double(frames), range.mMinimum), range.mMaximum)) : frames
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyBufferFrameSize, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        let status = AudioObjectSetPropertyData(id, &address, 0, nil, UInt32(MemoryLayout.size(ofValue: size)), &size)
+        if status != noErr { log.notice("Buffer size \(size) not applied to device \(id): \(status)") }
+    }
     // Hardware delay of one direction in seconds: device and stream latency,
     // safety offset, and one I/O buffer. 0 when the device does not report it.
     // A tap aggregate reports its clock device's latency in every scope
