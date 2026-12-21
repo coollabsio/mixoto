@@ -23,7 +23,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 # SwiftPM links with --sysroot, so ld records the deployment target (15.0) as
 # the SDK version. macOS then shows the pre-Tahoe look. Record the real SDK.
-xcrun vtool -set-build-version macos 15.0 "$(xcrun --show-sdk-version)" -replace \
+xcrun vtool -set-build-version macos 15.0 "$(xcrun --sdk macosx --show-sdk-version)" -replace \
     -output "$APP/Contents/MacOS/Mixoto" "$BIN/Mixoto"
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 if [ -n "${VERSION:-}" ]; then
